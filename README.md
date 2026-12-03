@@ -1,83 +1,133 @@
 # Localization_Swift
 
-A Swift Package with runtime localization utilities plus a grab-bag of UIKit/AppKit/SwiftUI helpers for iOS and macOS.
+A Swift Package with runtime localization utilities plus UIKit, AppKit and SwiftUI helpers for iOS and macOS.
+
+- **Platforms:** iOS 15+, macOS 12+
+- **Swift tools version:** 6.0
+
+## Contents
+
+- [What's inside](#whats-inside)
+- [Installation](#installation)
+- [Localization](#localization)
+- [Toast (SwiftUI)](#toast-swiftui)
+- [Loader](#loader)
+- [Progress HUD](#progress-hud)
+- [Before/After slider](#beforeafter-slider)
+- [Shimmer and breathing effects](#shimmer-and-breathing-effects)
+- [Gradient background](#gradient-background)
+- [Other SwiftUI modifiers](#other-swiftui-modifiers)
+- [UIKit and AppKit view helpers](#uikit-and-appkit-view-helpers)
+- [Colors](#colors)
+- [Toasts for UIKit (iOS)](#toasts-for-uikit-ios)
+- [Floating toast window (macOS)](#floating-toast-window-macos)
+- [Growing text view](#growing-text-view)
+- [Network monitoring](#network-monitoring)
+- [Proxy monitoring](#proxy-monitoring)
+- [Foundation, UIKit and AppKit extensions](#foundation-uikit-and-appkit-extensions)
+- [macOS helper classes](#macos-helper-classes)
+- [Platform type aliases](#platform-type-aliases)
 
 ## What's inside
 
 | Area | Highlights | iOS | macOS |
 |---|---|:-:|:-:|
-| **Localization** | `Localized()`, `String.localized()`, runtime language switching, view-hierarchy localization, SwiftUI live refresh (`observeLocalization()`) | ✅ | ✅ |
-| **Before/After slider** | `BeforeAfterSliderView` with draggable divider and configurable badge positions (`.bottom`, `.top`, `.custom`) | ✅ | ✅ |
-| **Gradient & shimmer** | `GradientBackgroundView`, `addShimmerAndBreathingEffect` | ✅ | ✅ |
-| **Loader / HUD** | `.loader(isLoading:)` interaction-blocking loader, `ProgressHudUtility`, `.progressHUD` | ✅ | ✅ |
-| **Toasts** | Queued toast system (iOS), `ToastWindowController` (macOS) | ✅ | ✅ |
-| **GrowingTextView** | Auto-growing text input with placeholder | ✅ | ✅ |
-| **Network monitoring** | `NetworkManager` (Wi-Fi / Ethernet / other / offline + notification) | ✅ | ✅ |
-| **Proxy monitoring** | `ProxyMonitor` | – | ✅ |
-| **Colors** | Hex init / `hexString` for `Color`, `UIColor`, `NSColor` | ✅ | ✅ |
-| **Drop shadow & hosting** | `dropShadow`, `addHostedView`, `embedGradientBackground` | ✅ | ✅ |
-| **Cross-platform aliases** | `PlatformImage`, `PlatformColor`, `PlatformView`, … | ✅ | ✅ |
-| **Extensions** | `String`, `Array`, `URL`, `Bundle`, `Encodable`, `PlatformImage`, `NSItemProvider`, view controllers, table views | ✅ | ✅ |
-| **macOS helpers** | `DraggableImageView` + Quick Look, `NonClickableView`, `NoArrowKeysCollectionView` | – | ✅ |
-
-- **Platforms:** iOS 15+, macOS 12+
-- **Swift tools version:** 6.0
+| Localization | `Localized()`, `.localized()`, runtime language switching, SwiftUI live refresh | ✅ | ✅ |
+| Toast (SwiftUI) | `.toast(...)` with image, subtitle, alignment, Liquid Glass | ✅ | ✅ |
+| Loader | `.loader(isLoading:)` that blocks interaction | ✅ | ✅ |
+| Progress HUD | `ProgressHudUtility`, `MBProgressHUD` | ✅ | ✅ |
+| Before/After slider | `BeforeAfterSliderView` | ✅ | ✅ |
+| Effects | `.shimmer`, `.breathing`, `.addShimmerAndBreathingEffect` | ✅ | ✅ |
+| Gradient background | `GradientBackgroundView`, `embedGradientBackground` | ✅ | ✅ |
+| View helpers | `dropShadow`, `slideOver`, `addHostedView` | ✅ | ✅ |
+| Colors | Hex and 0–255 initializers | ✅ | ✅ |
+| UIKit toasts | `Toast`, `ToastQueue` | ✅ | – |
+| macOS floating toast | `ToastWindowController` | – | ✅ |
+| Growing text view | `GrowingTextView` (iOS), `GrowingTextScrollView` (macOS) | ✅ | ✅ |
+| Network monitoring | `NetworkManager` | ✅ | ✅ |
+| Proxy monitoring | `ProxyMonitor` | ✅ | ✅ |
+| macOS helpers | `DraggableImageView`, `NonClickableView`, `NoArrowKeysCollectionView` | – | ✅ |
 
 ## Installation
 
-### Swift Package Manager
+In Xcode choose **File ▸ Add Package Dependencies…** and paste:
 
-In Xcode: **File ▸ Add Package Dependencies…** and paste the repository URL, or add it to your `Package.swift`:
+```
+https://github.com/Waleedsa465/LocalizationSPM.git
+```
+
+Select the **`main` branch** as the dependency rule. (The existing tags use a `v-1.0.x` format, which Swift Package Manager does not read as versions.)
+
+Or in `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "<repository-url>", from: "1.0.0")
+    .package(url: "https://github.com/Waleedsa465/LocalizationSPM.git", branch: "main")
+],
+targets: [
+    .target(
+        name: "YourTarget",
+        dependencies: [
+            .product(name: "Localization_Swift", package: "LocalizationSPM")
+        ]
+    )
 ]
 ```
 
-Then add `"Localization_Swift"` to your target's dependencies.
+Then:
 
 ```swift
 import Localization_Swift
 ```
 
+To get new changes in an existing project: **File ▸ Packages ▸ Update to Latest Package Versions**.
+
 ## Localization
 
-### Setting up language files
+### Language files
 
-Add an `.lproj` folder per language (e.g. `en.lproj/Localizable.strings`, `fr.lproj/Localizable.strings`) to your app target, same as standard iOS/macOS localization.
+Add one `.lproj` folder per language to your app target (`en.lproj/Localizable.strings`, `fr.lproj/Localizable.strings`, …). If there is no folder for the current language, `Base.lproj` is used. If the key is not found, the key itself is returned.
 
-### Reading localized strings
+### Reading strings
 
 ```swift
 Localized("welcome_message")
-Localized("greeting_format", arguments: userName)
-LocalizedPlural("items_count", argument: itemCount)
-```
+Localized("greeting_format", arguments: "Sam")
+LocalizedPlural("items_count", argument: 3)
 
-Or via the `String` extension directly:
-
-```swift
 "welcome_message".localized()
-"greeting_format".localizedFormat(userName)
-"items_count".localizedPlural(itemCount)
-
-// Custom table / bundle
-"welcome_message".localized(using: "CustomTable", in: myBundle)
+"greeting_format".localizedFormat("Sam")
+"items_count".localizedPlural(3)
 ```
 
-### Switching the current language at runtime
+Custom table or bundle:
 
 ```swift
-Localize.availableLanguages()          // ["en", "fr", "es", ...]
-Localize.currentLanguage()             // "en"
-Localize.setCurrentLanguage("fr")      // posts LCLLanguageChangeNotification
-Localize.defaultLanguage()
-Localize.displayNameForLanguage("fr")  // "French"
-Localize.resetCurrentLanguageToDefault()
+"welcome_message".localized(using: "CustomTable")
+"welcome_message".localized(in: Bundle.main)
+"welcome_message".localized(using: "CustomTable", in: Bundle.main)
+
+"greeting_format".localizedFormat(arguments: "Sam", using: "CustomTable")
+"items_count".localizedPlural(argument: 3, in: Bundle.main)
+
+"welcome_message".hasLocalization()          // true if the key exists
 ```
 
-Observe language changes:
+### Switching language at runtime
+
+```swift
+Localize.availableLanguages()                // includes "Base" if present
+Localize.availableLanguages(true)            // excludes "Base"
+Localize.currentLanguage()                   // "en"
+Localize.defaultLanguage()
+Localize.setCurrentLanguage("fr")            // saved in UserDefaults
+Localize.resetCurrentLanguageToDefault()
+Localize.displayNameForLanguage("fr")        // name written in the current language
+```
+
+`setCurrentLanguage` falls back to the default language if your app does not contain the requested one.
+
+Observe changes:
 
 ```swift
 NotificationCenter.default.addObserver(
@@ -85,116 +135,189 @@ NotificationCenter.default.addObserver(
     object: nil,
     queue: .main
 ) { _ in
-    // reload localized UI
+    // reload your UI
 }
 ```
 
-### SwiftUI live language refresh
+### SwiftUI
 
 ```swift
+// Put this on your root view
 ContentView()
-    .observeLocalization()          // re-renders when the language changes
+    .observeLocalization()
 
-Text(localized: "welcome_message")  // Text initializer using the current language
+// A Text that uses the current language
+Text(localized: "welcome_message")
+Text(localized: "welcome_message", tableName: "CustomTable")
 ```
 
-### Localizing a whole view hierarchy (iOS)
+`observeLocalization()` rebuilds the view when the language changes, so `@State` inside it resets. `LocalizationObserver.shared.language` is also available as a published value.
 
-Tag views with a localization key using `accessibilityIdentifier`/`restorationIdentifier` conventions expected by `LocalizationUtility`, then:
+### Localizing a UIKit or AppKit view hierarchy
+
+Set the **localization key as the text** of your control (in code or Interface Builder), then call:
 
 ```swift
-LocalizationUtility.localizeViewHierarchy(view: self.view)
-LocalizationUtility.resetToLocalizationKeys(view: self.view)
+LocalizationUtility.localizeViewHierarchy(view: view)   // show translations
+LocalizationUtility.resetToLocalizationKeys(view: view) // show the keys again
 ```
 
-## SwiftUI
+The original key is remembered, so calling it again after a language change works.
 
-### GradientBackgroundView
+| Platform | Controls handled |
+|---|---|
+| iOS | `UILabel`, `UIButton` (normal title), `UITextField` placeholder, `UISegmentedControl`, `UITabBar`; table and collection views are reloaded |
+| macOS | `NSTextField` text and placeholder, `NSButton`, `NSSegmentedControl`; table and collection views are reloaded |
 
-An animated gradient background with optional shimmer, breathing (pulse), and scale effects.
+## Toast (SwiftUI)
+
+A toast that animates in, dismisses itself, and can also be tapped to dismiss.
+
+- **iOS:** appears inside the view you attach it to. Attach it to the screen's root view.
+- **macOS:** aligns to the **whole app window**, even when attached to a sidebar or detail view.
 
 ```swift
-GradientBackgroundView(
-    colors: [.blue, .purple],
-    shimmerColors: [],
-    startPoint: .leading,
-    endPoint: .trailing,
-    cornerRadius: 16,
-    shimmer: true,
-    breathing: true,
-    scalingEffect: true
-)
+struct ContentView: View {
+    @State private var showToast = false
+
+    var body: some View {
+        Button("Save") { showToast = true }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .toast(isPresented: $showToast, title: "Saved")
+    }
+}
 ```
 
-### Shimmer view modifier
-
-Puts `GradientBackgroundView` behind any view (backed by the public `ShimmerEffectModifier`):
+### Use cases
 
 ```swift
-Text("Upgrade")
-    .padding()
-    .addShimmerAndBreathingEffect(colors: [.purple, .blue], cornerRadius: 20)
+// 1. Title only
+.toast(isPresented: $showToast, title: "Copied")
+
+// 2. Title and subheading
+.toast(isPresented: $showToast, title: "Saved", subtitle: "Your changes are safe.")
+
+// 3. Image and title (title is vertically centered with the image)
+.toast(isPresented: $showToast, icon: Image("photo"), title: "Uploaded")
+
+// 4. Image, title and subheading
+.toast(isPresented: $showToast, icon: Image("photo"), title: "Uploaded", subtitle: "1 photo")
+
+// 5. SF Symbol (use .fit so it is not cropped)
+.toast(isPresented: $showToast, icon: Image(systemName: "checkmark.circle.fill"),
+       title: "Done", iconColor: .green, imageContentMode: .fit)
+
+// 6. Top, with 40 pt from the top
+.toast(isPresented: $showToast, title: "Top", alignment: .top, topPadding: 40)
+
+// 7. Bottom, with 60 pt from the bottom
+.toast(isPresented: $showToast, title: "Bottom", alignment: .bottom, bottomPadding: 60)
+
+// 8. Corner
+.toast(isPresented: $showToast, title: "Corner", alignment: .topTrailing,
+       topPadding: 16, trailingPadding: 16)
+
+// 9. Without glass: white card with a drop shadow
+.toast(isPresented: $showToast, title: "Saved", isGlass: false)
+
+// 10. Custom colors without glass
+.toast(isPresented: $showToast, title: "Error", textColor: .white,
+       backgroundColor: .red, isGlass: false)
+
+// 11. Longer duration, with a callback
+.toast(isPresented: $showToast, title: "Syncing", duration: 5,
+       onDismiss: { print("dismissed") })
+
+// 12. Stays until tapped
+.toast(isPresented: $showToast, title: "Tap to close", duration: 0)
 ```
 
-Optional parameters: `shimmerColors`, `startPoint`, `endPoint`, `cornerRadius`, `shimmer`, `breathing`, `scalingEffect`, `shimmerTimer`.
+### Parameters
 
-### Loader (`.loader`)
+| Parameter | Default | Description |
+|---|---|---|
+| `isPresented` | required | Binding that shows the toast |
+| `title` | required | Main text |
+| `icon` | `nil` | Optional image |
+| `subtitle` | `nil` | Optional subheading |
+| `iconColor` | `nil` (title color) | Tint for SF Symbols and template images |
+| `imageWidth` / `imageHeight` | `48` / `48` | Image frame (square by default) |
+| `imageContentMode` | `.fill` | `.fill` crops, `.fit` shows the whole image |
+| `textColor` | `nil` | `nil` = label color on glass, black on the card |
+| `subtitleColor` | `nil` | `nil` = secondary color on glass, grey on the card |
+| `backgroundColor` | `.white` | Card color; not used by glass |
+| `maxWidth` | `320` | Maximum width |
+| `cornerRadius` | `34` | Short toasts get fully rounded ends |
+| `duration` | `2` | Seconds; `0` keeps it until tapped |
+| `isGlass` | `true` | Clear Liquid Glass on iOS 26 / macOS 26 or newer; the card on older systems |
+| `alignment` | `.center` | Any SwiftUI `Alignment` |
+| `topPadding`, `bottomPadding`, `leadingPadding`, `trailingPadding` | `20` | Space from each side |
+| `onDismiss` | `nil` | Called after the toast is dismissed |
 
-A pure SwiftUI loader driven by a `@State` flag. While it is showing, the content is disabled and a window-level blocker swallows all touches/clicks, including the navigation bar, toolbar, tab bar and swipe-back (iOS) and the titlebar/toolbar (macOS).
+Parameters must be written in this order when you pass several: `isPresented`, `icon`, `title`, `subtitle`, `iconColor`, `imageWidth`, `imageHeight`, `imageContentMode`, `textColor`, `subtitleColor`, `backgroundColor`, `maxWidth`, `cornerRadius`, `duration`, `isGlass`, `alignment`, `topPadding`, `bottomPadding`, `leadingPadding`, `trailingPadding`, `onDismiss`.
+
+Top toasts slide down, bottom toasts slide up, and others scale in. On clear glass, text can be harder to read over busy backgrounds; use `isGlass: false` there.
+
+## Loader
+
+Shows a spinner and blocks interaction. On iOS the blocker covers the whole window, including navigation bar, tab bar and swipe-back.
 
 ```swift
 @State private var isLoading = false
 
 ContentView()
-    .loader(isLoading: $isLoading, message: "Loading…")
+    .loader(isLoading: $isLoading)
+
+ContentView()
+    .loader(isLoading: $isLoading, message: "Loading…", tint: .blue, dimOpacity: 0.4)
 ```
 
-Optional parameters: `message`, `tint`, `dimOpacity`. On macOS, keyboard shortcuts and menu commands are not blocked.
+| Parameter | Default |
+|---|---|
+| `message` | `nil` |
+| `tint` | `.accentColor` |
+| `dimOpacity` | `0.25` |
 
-### Progress HUD
+On macOS the loader covers the view it is attached to, so attach it to the window's root view. Menu commands and keyboard shortcuts are not blocked.
 
-An MBProgressHUD-style HUD for UIKit/AppKit views, plus a SwiftUI wrapper:
+## Progress HUD
+
+An MBProgressHUD-style spinner for `UIView` / `NSView`.
 
 ```swift
-// UIKit / AppKit
 ProgressHudUtility.shared.showHUD(on: view)
 ProgressHudUtility.shared.hideHUD(view: view)
 
-// SwiftUI
-SomeView().progressHUD(isShowing: $isShowing)
+// Or use MBProgressHUD directly
+let hud = MBProgressHUD.showHUDAdded(to: view, animated: true)
+hud.color = .black
+hud.cornersRadius = 12
+hud.hide(animated: true)
+MBProgressHUD.hideAllHUDs(for: view, animated: true)
 ```
 
-Prefer `.loader(isLoading:)` when you also need to block interaction.
+In SwiftUI, use [`.loader(isLoading:)`](#loader).
 
-### BeforeAfterSliderView
+## Before/After slider
 
-A draggable before/after image comparison, on both iOS and macOS. Pass `UIImage` on iOS and `NSImage` on macOS (both are `PlatformImage`).
+Compare two images with a draggable divider. Pass `UIImage` on iOS or `NSImage` on macOS.
 
 ```swift
 BeforeAfterSliderView(beforeImage: before, afterImage: after)
     .frame(height: 300)
-```
 
-All parameters except the two images are optional:
+BeforeAfterSliderView(
+    beforeImage: before,
+    afterImage: after,
+    beforeTitle: "Old",
+    afterTitle: "New",
+    initialPosition: 0.3,
+    cornerRadius: 16,
+    badgeColor: .blue,
+    badgePosition: .top
+)
 
-| Parameter | Default | Description |
-|---|---|---|
-| `beforeTitle` / `afterTitle` | `"Before".localized()` / `"After".localized()` | Badge text |
-| `initialPosition` | `0.5` | Starting divider position, `0...1` |
-| `cornerRadius` | `24` | Corner radius of the whole view |
-| `badgeColor` | `.black.opacity(0.55)` | Badge background |
-| `badgePosition` | `.bottom` | Where the badges sit (see below) |
-
-#### Badge position (`BeforeAfterBadgePosition`)
-
-```swift
-// Bottom corners (default): Before bottom-left, After bottom-right
-BeforeAfterSliderView(beforeImage: before, afterImage: after, badgePosition: .bottom)
-
-// Top corners: Before top-left, After top-right
-BeforeAfterSliderView(beforeImage: before, afterImage: after, badgePosition: .top)
-
-// Custom
+// Custom badge positions
 BeforeAfterSliderView(
     beforeImage: before,
     afterImage: after,
@@ -205,69 +328,213 @@ BeforeAfterSliderView(
 )
 ```
 
-For `.custom(before:after:)` you provide **two `UnitPoint`s**, one for each badge. Each point is where that badge's **center** is placed, relative to the view's size:
+| Parameter | Default | Description |
+|---|---|---|
+| `beforeTitle` / `afterTitle` | `"Before"` / `"After"` (localized) | Badge text |
+| `initialPosition` | `0.5` | Starting divider position, `0...1` |
+| `cornerRadius` | `24` | Corner radius |
+| `badgeColor` | `.black.opacity(0.55)` | Badge background |
+| `badgePosition` | `.bottom` | `.bottom`, `.top` or `.custom(before:after:)` |
 
-- `x`: `0` = left edge, `1` = right edge
-- `y`: `0` = top edge, `1` = bottom edge
-- e.g. `UnitPoint(x: 0.5, y: 0.1)` = horizontally centered, near the top. `.center`, `.top`, `.bottomLeading` etc. also work.
+For `.custom`, each `UnitPoint` is the **center** of a badge relative to the view (`x: 0` left, `1` right; `y: 0` top, `1` bottom). Keep values around `0.1…0.9` so badges are not clipped.
 
-Because the point is the badge's center, keep values away from `0`/`1` (e.g. `0.1…0.9`) so the badge isn't clipped by the edge.
+## Shimmer and breathing effects
+
+Both start about 0.9 seconds after the view appears.
+
+```swift
+// Shimmer: a light band sweeps across the view
+Text("Unlock Premium")
+    .padding()
+    .background(Color.blue)
+    .cornerRadius(16)
+    .shimmer(cornerRadius: 16)
+
+.shimmer(cornerRadius: 16, duration: 1.2, pause: 0.5)
+
+// Breathing: the view gently scales up and down
+Image(systemName: "heart.fill")
+    .breathing()
+
+.breathing(scale: 1.1, duration: 0.8)
+
+// Both: apply breathing last
+Text("Continue")
+    .padding()
+    .background(Color.purple)
+    .cornerRadius(16)
+    .shimmer(cornerRadius: 16)
+    .breathing()
+```
+
+| Modifier | Parameter | Default |
+|---|---|---|
+| `shimmer` | `cornerRadius` | required |
+| | `duration` / `pause` | `1.6` / `0.9` |
+| `breathing` | `scale` / `duration` | `1.05` / `1.1` |
+
+### Gradient with built-in shimmer and breathing
+
+```swift
+Text("Upgrade")
+    .padding()
+    .addShimmerAndBreathingEffect(colors: [.purple, .blue], cornerRadius: 20)
+
+Text("Static gradient")
+    .padding()
+    .addShimmerAndBreathingEffect(colors: [.orange, .pink],
+                                  shimmer: false, breathing: false, scalingEffect: false)
+```
+
+| Parameter | Default |
+|---|---|
+| `colors` | required |
+| `shimmerColors` | white highlights |
+| `startPoint` / `endPoint` | `.leading` / `.trailing` |
+| `cornerRadius` | `12` |
+| `shimmer`, `breathing`, `scalingEffect` | `true` |
+| `shimmerTimer` / `inOutTimer` | `2.4` / `1.08` seconds |
+| `shimmerBlendMode` | `.overlay` |
+
+## Gradient background
+
+The view behind the modifier above. It fills the space it is given, and `shimmerColors` is required here.
+
+```swift
+GradientBackgroundView(
+    colors: [.blue, .purple],
+    shimmerColors: [.white.opacity(0.35), .clear]
+)
+.frame(height: 56)
+```
+
+It takes the same optional parameters as `addShimmerAndBreathingEffect`.
+
+## Other SwiftUI modifiers
 
 ### Drop shadow
 
 ```swift
-Text("Hi").dropShadow(color: .black.opacity(0.2), radius: 10, x: 0, y: 5)   // SwiftUI View
-someView.dropShadow(color: .black, opacity: 0.2, radius: 10)                  // UIView / NSView
+Text("Hello").dropShadow()
+Text("Hello").dropShadow(color: .black.opacity(0.3), radius: 6, x: 0, y: 3)
 ```
 
-### Hosting a SwiftUI view inside UIKit/AppKit
+### Slide-over screen
 
-`PlatformView` (a `UIView` on iOS, `NSView` on macOS) gets a generic hosting helper and a gradient convenience:
+Slides a view in from the trailing edge while an optional item is set.
 
 ```swift
-// Host any SwiftUI view, optionally expanding its frame by `inset`
-someView.addHostedView(MyCustomSwiftUIView(), inset: 8)
+struct Detail: Identifiable {
+    let id = UUID()
+    let name: String
+}
 
-// Gradient background, inserted behind existing subviews
-someView.embedGradientBackground(colors: [.blue, .purple])
+struct ListScreen: View {
+    @State private var selected: Detail?
+
+    var body: some View {
+        Button("Open") { selected = Detail(name: "First") }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .slideOver(item: $selected, bgColor: .white) { item in
+                VStack {
+                    Text(item.name)
+                    Button("Back") { selected = nil }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+    }
+}
+```
+
+`duration` (default `0.25`) sets the animation length.
+
+## UIKit and AppKit view helpers
+
+Available on `UIView` and `NSView`.
+
+```swift
+// Host a SwiftUI view, pinned to the edges (inset expands it outward)
+view.addHostedView(Text("From SwiftUI"))
+view.addHostedView(Text("Larger"), inset: 8)
+
+// Gradient inserted behind existing subviews
+view.embedGradientBackground(colors: [.blue, .purple], cornerRadius: 16)
+
+// Shadow that updates with light and dark mode
+view.dropShadow(color: .black, opacity: 0.2, radius: 10)
+view.dropShadow(color: .black, opacity: 0.15, darkOpacity: 0.5,
+                radius: 8, offset: CGSize(width: 0, height: 4), cornerRadius: 12)
+view.refreshDropShadow()
+view.removeDropShadow()
 ```
 
 ## Colors
 
-Cross-platform hex helpers for `Color`, `UIColor` and `NSColor`. Supported formats: `RGB`, `RRGGBB`, `RRGGBBAA` (with or without `#`). Invalid input falls back to clear.
+Hex strings must be `RRGGBB` or `RRGGBBAA`, with or without `#`. Other formats give a black fallback.
 
 ```swift
 Color(hex: "#FF8000")
-Color(hex: "#FF8000CC")
-Color(hex: "#FF8000", alpha: 0.5)    // alpha overrides the hex alpha
-Color(r: 255, g: 128, b: 0)
+Color(hex: "#FF8000", alpha: 0.5)   // alpha applies to 6-digit hex
+Color(hex: "#FF8000CC")             // 8-digit hex uses its own alpha
 
-PlatformColor(hex: "#FF8000")        // UIColor / NSColor
-color.hexString                      // "#FF8000CC" (alpha included when < 1)
-color.hex6                           // "#FF8000"
+Color(r: 255, g: 128, b: 0)         // 0–255 values
+Color(255, 128, 0, 0.5)             // red, green, blue, opacity
+
+PlatformColor(hex: "#FF8000")       // UIColor or NSColor
 ```
 
-## Toasts
-
-### iOS
+## Toasts for UIKit (iOS)
 
 ```swift
-Toast.text("Saved!", subtitle: "Your changes were synced")
-    .show(after: 0)
+Toast.text("Saved!", subtitle: "Your changes were synced").show()
 
-Toast.default(
-    image: UIImage(systemName: "checkmark.circle")!,
-    title: "Done"
-)
-.show(haptic: .success)
+Toast.default(image: UIImage(systemName: "checkmark.circle")!, title: "Done")
+    .show(haptic: .success)
+
+Toast.text("Later").show(after: 1)
 ```
 
-Toasts queue automatically and support swipe-to-dismiss, tap-to-dismiss, and custom `ToastConfiguration` / `ToastViewConfiguration` (direction, animation, duration, colors, corner radius, etc.).
+### Configuration
 
-### macOS
+```swift
+let config = ToastConfiguration(
+    direction: .bottom,                              // .top, .bottom, .center
+    dismissBy: [.time(time: 3), .tap, .swipe(direction: .natural)],
+    animationTime: 0.3,
+    background: .color(),                            // dimmed backdrop, or .none
+    allowToastOverlap: false
+)
+
+let style = ToastViewConfiguration(
+    minHeight: 60,
+    minWidth: 180,
+    titleNumberOfLines: 2,
+    subtitleNumberOfLines: 2,
+    cornerRadius: 12
+)
+
+let toast = Toast.text("Styled", viewConfig: style, config: config)
+toast.show()
+toast.close()
+```
+
+Other options: `.longPress` dismissal, `enteringAnimation` / `exitingAnimation` (`.slide`, `.fade`, `.scale`, `.scaleAndSlide`, `.custom`), `attachTo:` a specific view, custom light and dark background colors, `NSAttributedString` titles, and `Toast.custom(view:)` with your own view conforming to the `ToastView` protocol.
+
+### Queue
+
+```swift
+let queue = ToastQueue(toasts: [Toast.text("First"), Toast.text("Second")])
+queue.enqueue(Toast.text("Third"))
+queue.show()
+```
+
+## Floating toast window (macOS)
+
+A text toast in its own floating panel, positioned on the **screen**. For a toast inside your app window, use the [SwiftUI toast](#toast-swiftui).
 
 ```swift
 let toastController = ToastWindowController()
+
 toastController.showToast(
     message: "Saved!",
     icon: Image(systemName: "checkmark.circle"),
@@ -278,62 +545,180 @@ toastController.showToast(
 )
 ```
 
-## GrowingTextView
+Positions: `.center`, `.topLeft(offset)`, `.topCenter(offset)`, `.topRight(offset)`, `.bottomLeft(offset)`, `.bottomCenter(offset)`, `.bottomRight(offset)`. Defaults: `duration` 3 seconds, `position` `.bottomCenter(100)`. Keep a reference to the controller.
 
-An auto-growing text input, available on both platforms.
+## Growing text view
+
+A text input that grows with its content up to a maximum number of lines.
+
+### iOS
 
 ```swift
-// iOS
-let textView = GrowingTextView()
-textView.growingDelegate = self
-textView.placeholder = "Type a message..."
+final class ChatViewController: UIViewController, GrowingTextViewDelegate {
+    @IBOutlet weak var textView: GrowingTextView!
 
-// macOS
-let scrollView = GrowingTextScrollView()
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        textView.growingDelegate = self
+        textView.placeholder = "Type a message..."
+        textView.maxNumberOfLines = 5          // default 6
+        textView.minimumHeightConstrait = 48   // default 48
+    }
+
+    func textViewDidChange(_ textView: UITextView) {
+        // react to typing
+    }
+}
 ```
+
+### macOS
+
+In Interface Builder, set the scroll view's class to `GrowingTextScrollView` and its text view's class to `PlaceholderTextView`.
+
+```swift
+final class ChatViewController: NSViewController, PlaceholderTextViewDelegate {
+    @IBOutlet weak var scrollView: GrowingTextScrollView!
+    @IBOutlet var textView: PlaceholderTextView!
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        scrollView.maxNumberOfLines = 6            // default 8
+        scrollView.minimumHeightConstrait = 41     // default 41
+        textView.placeholderText = "Type a message..."
+        textView.enterDelegate = self
+    }
+
+    func didPressEnter(withText text: String) {
+        // send the message
+    }
+}
+```
+
+`responderDelegate` reports when the text view gains or loses focus. Call `scrollView.recalculateHeight()` after setting text in code.
 
 ## Network monitoring
 
 ```swift
-NetworkManager.shared.start()
+NetworkManager.shared.start()                 // call once, e.g. at launch
 
-NetworkManager.shared.isConnected    // Bool
-NetworkManager.shared.status         // .wifi, .ethernet, .other, .disconnected
-NetworkManager.shared.isExpensive    // cellular / hotspot
+NetworkManager.shared.isConnected             // Bool
+NetworkManager.shared.status                  // .wifi, .ethernet, .other, .disconnected
+NetworkManager.shared.isExpensive             // cellular or hotspot
 
 NotificationCenter.default.addObserver(
     forName: .networkStatusChanged, object: nil, queue: .main
-) { _ in /* react to connectivity change */ }
+) { _ in
+    // connectivity changed
+}
 ```
 
-## Proxy monitoring (macOS)
+## Proxy monitoring
+
+Watches the system proxy settings and shows a warning alert while a proxy is detected.
 
 ```swift
 let monitor = ProxyMonitor()
 monitor.startMonitoringProxySettings()
-monitor.isProxyEnabled()
+monitor.isEnableProxy                         // last detected state
+monitor.passTaskToCancel(task: requestTask)   // cancelled if a proxy is found
 monitor.stopMonitoringProxySettings()
 ```
 
-## Foundation / UIKit / AppKit extensions
+On macOS, `monitor.isProxyEnabled()` can also be called directly.
 
-A selection of the included extensions:
+## Foundation, UIKit and AppKit extensions
 
-- **`String`** — `localized()`, `localizedFormat(_:)`, `localizedPlural(_:)`, `truncateName(maxLength:)`, `chunked(by:)`, `convertHtml()`, `extractBase64()`, `cleanedJsonString`
-- **`Array` / `Sequence`** — convenience helpers for common collection operations
-- **`URL`** — `truncatedFileName(maxLength:)`
-- **`Bundle`** — `appVersion`, `buildNumber`, `fullVersion`
-- **`Encodable`** — `toDictionary()`
-- **`Array`** — `asyncCompactMap`
-- **`Color`, `UIColor`, `NSColor`** — hex init and `hexString` / `hex6` (see Colors)
-- **`PlatformImage` / `PlatformImageView`** — `UIImage`/`NSImage` and `UIImageView`/`NSImageView` type aliases with shared helpers (`resize`, `resizeMaintainingAspectRatio`, `pngRepresentation`, `savePngTo`)
-- **`PlatformView` / `PlatformViewController`** — `UIView`/`NSView` and `UIViewController`/`NSViewController` type aliases, including animated child-view-controller embedding (`addChildViewControllerWithAnimation`, `addChildViewControllerWithOutAnimation`, `removeChildFromNavigation`)
-- **`PlatformTableView`** — `reloadVisibleCurrentRows()`
-- **`NSItemProvider`** — async image/data loading for drag & drop (`loadImage`, `loadDataSafely`)
+### String
 
-macOS-only helper classes are also included: `DraggableImageView` + `QuickLookHandler` (drag-out + Quick Look preview for images), `NonClickableView`, and `NoArrowKeysCollectionView`.
+```swift
+"A very long file name".truncateName(maxLength: 10)   // "A very ..."
+"abcdef".chunked(by: 2)                               // ["ab", "cd", "ef"]
+"data:image/png;base64,AAAA".extractBase64()          // "AAAA"
+"```json\n{}\n```".cleanedJsonString                  // "{}"
+"<b>Bold</b>".convertHtml()                           // NSAttributedString
+```
+
+### Array and Sequence
+
+```swift
+let items = [1, 2, 3]
+items[safe: 10]                                       // nil instead of a crash
+
+let results = await items.asyncCompactMap { value -> String? in
+    value > 1 ? "\(value)" : nil
+}
+```
+
+### URL, Bundle and Encodable
+
+```swift
+URL(fileURLWithPath: "/tmp/averyveryverylongname.png").truncatedFileName(maxLength: 12)
+
+Bundle.main.appVersion        // "1.2"
+Bundle.main.buildNumber       // "45"
+Bundle.main.fullVersion       // "1.2 (45)"
+
+struct User: Encodable { let name: String }
+User(name: "Sam").toDictionary()                      // ["name": "Sam"]
+```
+
+### Images
+
+```swift
+image.width
+image.height
+image.pngRepresentation
+image.resize(withSize: CGSize(width: 100, height: 100))
+image.resizeMaintainingAspectRatio(withSize: CGSize(width: 100, height: 100))  // aspect fill
+try image.savePngTo(url: fileURL)
+
+imageView.getDisplayedImageFrame()                    // frame of the aspect-fit image
+```
+
+### Drag and drop, photo picker
+
+```swift
+let image = await itemProvider.loadImage()            // PlatformImage?
+```
+
+### Table views
+
+```swift
+tableView.reloadVisibleCurrentRows()
+```
+
+### View controllers
+
+```swift
+parent.addChildViewControllerWithAnimation(child, to: containerView)   // slides in
+child.removeChildFromNavigation()                                      // slides out
+
+// macOS only: add without animation
+parent.addChildViewControllerWithOutAnimation(child, to: containerView)
+```
+
+## macOS helper classes
+
+| Class | What it does |
+|---|---|
+| `DraggableImageView` | Image view you can drag out as a PNG. A single click opens Quick Look, and clicking also saves a PNG copy to the Desktop. Create it from Interface Builder. |
+| `QuickLookHandler` | Quick Look preview used by `DraggableImageView` |
+| `NonClickableView` | Clicking it removes keyboard focus from the current control |
+| `NoArrowKeysCollectionView` | Collection view that ignores arrow keys |
+
+## Platform type aliases
+
+| Alias | iOS | macOS |
+|---|---|---|
+| `PlatformView` | `UIView` | `NSView` |
+| `PlatformViewController` | `UIViewController` | `NSViewController` |
+| `PlatformImage` | `UIImage` | `NSImage` |
+| `PlatformImageView` | `UIImageView` | `NSImageView` |
+| `PlatformColor` | `UIColor` | `NSColor` |
+| `PlatformTableView` | `UITableView` | `NSTableView` |
+| `PlatformViewRepresentable` | `UIViewRepresentable` | `NSViewRepresentable` |
 
 ## Requirements
 
-- Xcode with Swift 6.0 toolchain
+- Xcode with a Swift 6.0 or newer toolchain (Xcode 26 or newer for Liquid Glass)
 - iOS 15+ / macOS 12+

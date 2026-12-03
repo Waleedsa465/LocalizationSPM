@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 public struct ToastModifier: ViewModifier {
     @Binding var isPresented: Bool
@@ -23,7 +26,10 @@ public struct ToastModifier: ViewModifier {
     let trailingPadding: CGFloat
     let onDismiss: (() -> Void)?
     
-    /// True only when glass is requested and the OS supports it.
+#if os(macOS)
+    @StateObject var macPresenter = MacToastPresenter()
+#endif
+    
     private var usesGlass: Bool {
 #if compiler(>=6.2)
         if #available(iOS 26.0, macOS 26.0, *) { return isGlass }
@@ -31,7 +37,6 @@ public struct ToastModifier: ViewModifier {
         return false
     }
     
-    /// Glass follows the system label color; the white card always uses black.
     private var titleStyle: Color {
         textColor ?? (usesGlass ? .primary : .black)
     }
@@ -46,12 +51,10 @@ public struct ToastModifier: ViewModifier {
         let subtitle: String?
     }
     
-    /// Space kept between the toast and each side.
     private var insets: EdgeInsets {
         EdgeInsets(top: topPadding, leading: leadingPadding, bottom: bottomPadding, trailing: trailingPadding)
     }
     
-    /// Slides in from the aligned edge; scales in when vertically centered.
     private var transition: AnyTransition {
         if alignment.vertical == .top {
             return .move(edge: .top).combined(with: .opacity)
@@ -63,6 +66,31 @@ public struct ToastModifier: ViewModifier {
     }
     
     public func body(content: Content) -> some View {
+        presentation(content)
+            .task(id: TimerID(isPresented: isPresented, title: title, subtitle: subtitle)) {
+#if os(macOS)
+                if isPresented {
+                    macPresenter.show(AnyView(toast), alignment: alignment, transition: transition)
+                } else {
+                    macPresenter.hide()
+                }
+#endif
+                guard isPresented, duration > 0 else { return }
+                try? await Task.sleep(nanoseconds: UInt64(duration * 1_000_000_000))
+                guard !Task.isCancelled else { return }
+                isPresented = false
+            }
+            .onChange(of: isPresented) { presented in
+                if !presented { onDismiss?() }
+            }
+    }
+    
+    private func presentation(_ content: Content) -> some View {
+#if os(macOS)
+        content
+            .background(MacWindowReader { macPresenter.hostWindow = $0 })
+            .onDisappear { macPresenter.close() }
+#else
         content
             .overlay(
                 ZStack {
@@ -74,19 +102,9 @@ public struct ToastModifier: ViewModifier {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
                     .animation(.spring(response: 0.35, dampingFraction: 0.75), value: isPresented)
             )
-            .task(id: TimerID(isPresented: isPresented, title: title, subtitle: subtitle)) {
-                guard isPresented, duration > 0 else { return }
-                try? await Task.sleep(nanoseconds: UInt64(duration * 1_000_000_000))
-                guard !Task.isCancelled else { return }
-                isPresented = false
-            }
-            .onChange(of: isPresented) { presented in
-                if !presented { onDismiss?() }
-            }
+#endif
     }
     
-    /// With an image: image on the left, text beside it, both vertically centered.
-    /// Without one: only the text. The height always follows the content plus 10 above and below.
     private var toast: some View {
         HStack(alignment: .center, spacing: 12) {
             if let icon {
@@ -125,14 +143,11 @@ public struct ToastModifier: ViewModifier {
     }
 }
 
-/// Clear Liquid Glass on iOS 26 / macOS 26 and newer when `isGlass` is true, otherwise a solid card
-/// with a drop shadow.
 private struct ToastBackground: ViewModifier {
     let isGlass: Bool
     let color: Color
     let cornerRadius: CGFloat
 
-    /// Short toasts get fully rounded ends; taller ones become a rounded rectangle.
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: cornerRadius, style: .circular)
     }
@@ -157,3 +172,153 @@ private struct ToastBackground: ViewModifier {
             .contentShape(shape)
     }
 }
+
+#if os(macOS)
+@MainActor
+final class MacToastPresenter: ObservableObject {
+    @Published private(set) var isShown = false
+    @Published private(set) var toast: AnyView?
+    private(set) var alignment: Alignment = .center
+    private(set) var transition: AnyTransition = .opacity
+    private(set) var panel: NSPanel?
+    private var closeTask: Task<Void, Never>?
+    private var resizeObserver: NSObjectProtocol?
+
+    weak var hostWindow: NSWindow? {
+        didSet { attach() }
+    }
+
+    func show(_ toast: AnyView, alignment: Alignment, transition: AnyTransition) {
+        closeTask?.cancel()
+        self.alignment = alignment
+        self.transition = transition
+        self.toast = toast
+
+        if panel == nil {
+            attach()
+        } else {
+            isShown = true
+        }
+    }
+
+    private func attach() {
+        guard panel == nil, toast != nil, let window = hostWindow else { return }
+        guard window.isVisible else {
+            Task {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+                attach()
+            }
+            return
+        }
+
+        let panel = NSPanel(
+            contentRect: contentFrame(of: window),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.collectionBehavior = [.fullScreenAuxiliary]
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.appearance = window.effectiveAppearance
+
+        let host = NSHostingView(rootView: MacToastScreen(presenter: self))
+        if #available(macOS 13.0, *) {
+            host.sizingOptions = []
+        }
+        panel.contentView = host
+        panel.setFrame(contentFrame(of: window), display: true)
+        window.addChildWindow(panel, ordered: .above)
+        self.panel = panel
+
+        resizeObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didResizeNotification,
+            object: window,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.fitToWindow() }
+        }
+
+        DispatchQueue.main.async { self.isShown = true }
+    }
+
+    private func contentFrame(of window: NSWindow) -> NSRect {
+        window.convertToScreen(window.contentLayoutRect)
+    }
+
+    private func fitToWindow() {
+        guard let panel, let window = hostWindow else { return }
+        panel.setFrame(contentFrame(of: window), display: true)
+    }
+
+    func hide() {
+        isShown = false
+        guard panel != nil else {
+            toast = nil
+            return
+        }
+        closeTask?.cancel()
+        closeTask = Task {
+            try? await Task.sleep(nanoseconds: 450_000_000)
+            guard !Task.isCancelled else { return }
+            close()
+        }
+    }
+
+    func close() {
+        closeTask?.cancel()
+        isShown = false
+        if let resizeObserver {
+            NotificationCenter.default.removeObserver(resizeObserver)
+        }
+        resizeObserver = nil
+        if let panel {
+            panel.parent?.removeChildWindow(panel)
+        }
+        panel?.orderOut(nil)
+        panel?.contentView = nil
+        panel = nil
+        toast = nil
+    }
+}
+
+private struct MacWindowReader: NSViewRepresentable {
+    let onChange: @MainActor (NSWindow?) -> Void
+
+    final class ReaderView: NSView {
+        var onChange: (@MainActor (NSWindow?) -> Void)?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            let window = window
+            DispatchQueue.main.async { [onChange] in onChange?(window) }
+        }
+    }
+
+    func makeNSView(context: Context) -> ReaderView {
+        let view = ReaderView()
+        view.onChange = onChange
+        return view
+    }
+
+    func updateNSView(_ nsView: ReaderView, context: Context) {}
+}
+
+private struct MacToastScreen: View {
+    @ObservedObject var presenter: MacToastPresenter
+
+    var body: some View {
+        ZStack {
+            if presenter.isShown, let toast = presenter.toast {
+                toast
+                    .transition(presenter.transition)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: presenter.alignment)
+        .animation(.spring(response: 0.35, dampingFraction: 0.75), value: presenter.isShown)
+    }
+}
+#endif
