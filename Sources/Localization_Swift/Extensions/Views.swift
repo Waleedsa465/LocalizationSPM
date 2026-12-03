@@ -293,4 +293,51 @@ public extension View {
     func shimmer(cornerRadius: CGFloat, duration: Double = 1.6, pause: Double = 0.9) -> some View {
         modifier(ShimmerEffect(cornerRadius: cornerRadius, duration: duration, pause: pause))
     }
+    func toast(
+        isPresented: Binding<Bool>,
+        icon: Image? = nil,
+        title: String,
+        subtitle: String? = nil,
+        iconColor: Color? = nil,
+        imageWidth: CGFloat = 48,
+        imageHeight: CGFloat = 48,
+        imageContentMode: ContentMode = .fill,
+        textColor: Color? = nil,
+        subtitleColor: Color? = nil,
+        backgroundColor: Color = .white,
+        maxWidth: CGFloat = 320,
+        cornerRadius: CGFloat = 34,
+        duration: Double = 2,
+        isGlass: Bool = true,
+        alignment: Alignment = .center,
+        topPadding: CGFloat = 20,
+        bottomPadding: CGFloat = 20,
+        leadingPadding: CGFloat = 20,
+        trailingPadding: CGFloat = 20,
+        onDismiss: (() -> Void)? = nil
+    ) -> some View {
+        modifier(ToastModifier(
+            isPresented: isPresented,
+            icon: icon,
+            title: title,
+            subtitle: subtitle,
+            iconColor: iconColor,
+            imageWidth: imageWidth,
+            imageHeight: imageHeight,
+            imageContentMode: imageContentMode,
+            textColor: textColor,
+            subtitleColor: subtitleColor,
+            backgroundColor: backgroundColor,
+            maxWidth: maxWidth,
+            cornerRadius: cornerRadius,
+            duration: duration,
+            isGlass: isGlass,
+            alignment: alignment,
+            topPadding: topPadding,
+            bottomPadding: bottomPadding,
+            leadingPadding: leadingPadding,
+            trailingPadding: trailingPadding,
+            onDismiss: onDismiss
+        ))
+    }
 }
