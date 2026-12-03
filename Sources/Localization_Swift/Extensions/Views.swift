@@ -309,7 +309,7 @@ public extension View {
         cornerRadius: CGFloat = 34,
         duration: Double = 2,
         isGlass: Bool = true,
-        alignment: Alignment = .center,
+        alignment: Alignment = .top,
         topPadding: CGFloat = 20,
         bottomPadding: CGFloat = 20,
         leadingPadding: CGFloat = 20,
