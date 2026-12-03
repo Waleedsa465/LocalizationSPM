@@ -266,3 +266,31 @@ public extension View {
         self.shadow(color: color, radius: radius, x: x, y: y)
     }
 }
+// MARK: - Slide-over navigation
+public extension View {
+    func slideOver<Item: Identifiable, Content: View>(
+        item: Binding<Item?>,
+        duration: Double = 0.25,
+        bgColor: Color,
+        @ViewBuilder content: @escaping (Item) -> Content
+    ) -> some View where Item.ID: Equatable {
+        ZStack {
+            allowsHitTesting(item.wrappedValue == nil)
+            if let value = item.wrappedValue {
+                content(value)
+                    .background(bgColor)
+                    .contentShape(Rectangle())
+                    .transition(.move(edge: .trailing))
+                    .zIndex(1)
+            }
+        }
+        .animation(.easeInOut(duration: duration), value: item.wrappedValue?.id)
+    }
+    func breathing(scale: CGFloat = 1.05, duration: Double = 1.1) -> some View {
+        modifier(BreathingEffect(scale: scale, duration: duration))
+    }
+    
+    func shimmer(cornerRadius: CGFloat, duration: Double = 1.6, pause: Double = 0.9) -> some View {
+        modifier(ShimmerEffect(cornerRadius: cornerRadius, duration: duration, pause: pause))
+    }
+}
