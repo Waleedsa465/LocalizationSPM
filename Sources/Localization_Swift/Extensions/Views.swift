@@ -132,8 +132,6 @@ public extension PlatformView {
         addSubview(observer)
         objc_setAssociatedObject(self, &shadowObserverKey, observer, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
 #elseif os(macOS)
-        // Forcing NSApp.appearance (Light/Dark) notifies the app first, while the view's own
-        // effectiveAppearance is still stale, so re-apply on the next runloop turn as well.
         let reapply: @Sendable (PlatformView) -> Void = { view in
             MainActor.assumeIsolated { view.applyStoredShadow() }
             DispatchQueue.main.async { [weak view] in view?.applyStoredShadow() }

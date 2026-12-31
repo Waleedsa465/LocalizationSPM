@@ -19,13 +19,12 @@ open class ProxyMonitor: NSObject {
         super.init()
     }
 
-    // Start monitoring proxy settings (instance method)
     open func startMonitoringProxySettings() {
         proxyObservationTask = Task(priority: .high) {
             while true {
                 do {
                     try await Task.sleep(nanoseconds: UInt64(0.2) * 1_000_000_000)
-                    await self.checkProxySettings() // Call instance method
+                    await self.checkProxySettings()
                 } catch {
                     print("Failed to sleep: \(error)")
                     break
@@ -36,12 +35,10 @@ open class ProxyMonitor: NSObject {
     open func passTaskToCancel(task: Task<Void, Never>?){
         apiTask = task
     }
-    // Stop monitoring proxy settings (instance method)
     open func stopMonitoringProxySettings() {
         proxyObservationTask?.cancel()
     }
     
-    // Check the proxy settings (instance method)
     private func checkProxySettings() async {
         if isProxyEnabled() {
             isEnableProxy = true
@@ -55,7 +52,6 @@ open class ProxyMonitor: NSObject {
         }
     }
 
-    // Check if any proxy is enabled
     public func isProxyEnabled() -> Bool {
         guard let proxySettings = CFNetworkCopySystemProxySettings()?.takeRetainedValue() as? [String: Any] else {
             return false
@@ -68,9 +64,7 @@ open class ProxyMonitor: NSObject {
                (proxySettings[kCFNetworkProxiesProxyAutoConfigURLString as String] as? String != nil)
     }
 
-    // Show alert if proxy is detected
     private func showAlertForProxyDetection() async {
-        // Ensure that we update the UI on the main thread
         if alert?.window.isVisible == true {
             return
         }
@@ -89,7 +83,6 @@ open class ProxyMonitor: NSObject {
         """
         alert?.alertStyle = .critical
 
-        // Show the alert on the main thread (UI updates should always be done on the main thread)
         await MainActor.run {
             self.alert?.beginSheetModal(for: NSApplication.shared.windows.first ?? NSWindow()) { response in
                 if response == .alertFirstButtonReturn {
@@ -101,7 +94,6 @@ open class ProxyMonitor: NSObject {
         }
     }
     
-    // Close the alert if it's visible
     private func closeAlertIfVisible() async {
         await MainActor.run { [weak self] in
             self?.alert?.window.close()
@@ -130,13 +122,12 @@ open class ProxyMonitor: NSObject {
     private var proxyObservationTask: Task<Void, Never>?
     private var apiTask: Task<Void, Never>?
 
-    // Start monitoring proxy settings (instance method)
     open func startMonitoringProxySettings() {
         proxyObservationTask = Task(priority: .medium) {
             while true {
                 do {
                     try await Task.sleep(nanoseconds: UInt64(1.0) * 1_000_000_000)
-                    await self.checkProxySettings() // Access instance method
+                    await self.checkProxySettings()
                 } catch {
                     print("Failed to sleep: \(error)")
                     break
@@ -145,7 +136,6 @@ open class ProxyMonitor: NSObject {
         }
     }
 
-    // Stop monitoring proxy settings (instance method)
     open func stopMonitoringProxySettings() {
         proxyObservationTask?.cancel()
     }
@@ -153,7 +143,6 @@ open class ProxyMonitor: NSObject {
         apiTask = task
     }
 
-    // Check proxy settings (instance method)
     private func checkProxySettings() async {
         if isProxyEnabled() {
             isEnableProxy = true
@@ -167,7 +156,6 @@ open class ProxyMonitor: NSObject {
         }
     }
 
-    // Check if any proxy is enabled
     func isProxyEnabled() -> Bool {
         guard let proxySettings = CFNetworkCopySystemProxySettings()?.takeRetainedValue() as? [String: Any] else { return false }
         let isHTTPProxyEnabled = proxySettings[kCFNetworkProxiesHTTPEnable as String] as? Bool ?? false
@@ -176,7 +164,6 @@ open class ProxyMonitor: NSObject {
         return isHTTPProxyEnabled || isProxyAutoConfigEnabled || isPACURLSet
     }
 
-    // Show alert if proxy is detected
     private func showAlertForProxyDetection() async {
         if alert?.view.superview != nil {
             return
@@ -197,7 +184,6 @@ open class ProxyMonitor: NSObject {
             }))
         }
         
-        // Present the alert on the main thread
         await MainActor.run {
             guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
                   let alert = alert else { return }
@@ -211,7 +197,6 @@ open class ProxyMonitor: NSObject {
         }
     }
 
-    // Close the alert if visible
     private func closeAlertIfVisible() async {
         await MainActor.run {
             self.alert?.dismiss(animated: true, completion: { [weak self] in

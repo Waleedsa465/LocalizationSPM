@@ -11,6 +11,7 @@ A Swift Package with runtime localization utilities plus UIKit, AppKit and Swift
 - [Installation](#installation)
 - [Localization](#localization)
 - [Toast (SwiftUI)](#toast-swiftui)
+- [Web sheet (iOS)](#web-sheet-ios)
 - [Loader](#loader)
 - [Progress HUD](#progress-hud)
 - [Before/After slider](#beforeafter-slider)
@@ -19,8 +20,6 @@ A Swift Package with runtime localization utilities plus UIKit, AppKit and Swift
 - [Other SwiftUI modifiers](#other-swiftui-modifiers)
 - [UIKit and AppKit view helpers](#uikit-and-appkit-view-helpers)
 - [Colors](#colors)
-- [Toasts for UIKit (iOS)](#toasts-for-uikit-ios)
-- [Floating toast window (macOS)](#floating-toast-window-macos)
 - [Growing text view](#growing-text-view)
 - [Network monitoring](#network-monitoring)
 - [Proxy monitoring](#proxy-monitoring)
@@ -34,6 +33,7 @@ A Swift Package with runtime localization utilities plus UIKit, AppKit and Swift
 |---|---|:-:|:-:|
 | Localization | `Localized()`, `.localized()`, runtime language switching, SwiftUI live refresh | ✅ | ✅ |
 | Toast (SwiftUI) | `.toast(...)` with image, subtitle, alignment, Liquid Glass | ✅ | ✅ |
+| Web sheet | `.webSheet(...)` as a sheet, full screen or push, with retry and custom buttons | ✅ | – |
 | Loader | `.loader(isLoading:)` that blocks interaction | ✅ | ✅ |
 | Progress HUD | `ProgressHudUtility`, `MBProgressHUD` | ✅ | ✅ |
 | Before/After slider | `BeforeAfterSliderView` | ✅ | ✅ |
@@ -41,8 +41,6 @@ A Swift Package with runtime localization utilities plus UIKit, AppKit and Swift
 | Gradient background | `GradientBackgroundView`, `embedGradientBackground` | ✅ | ✅ |
 | View helpers | `dropShadow`, `slideOver`, `addHostedView` | ✅ | ✅ |
 | Colors | Hex and 0–255 initializers | ✅ | ✅ |
-| UIKit toasts | `Toast`, `ToastQueue` | ✅ | – |
-| macOS floating toast | `ToastWindowController` | – | ✅ |
 | Growing text view | `GrowingTextView` (iOS), `GrowingTextScrollView` (macOS) | ✅ | ✅ |
 | Network monitoring | `NetworkManager` | ✅ | ✅ |
 | Proxy monitoring | `ProxyMonitor` | ✅ | ✅ |
@@ -171,10 +169,26 @@ The original key is remembered, so calling it again after a language change work
 
 ## Toast (SwiftUI)
 
-A toast that animates in, dismisses itself, and can also be tapped to dismiss.
+One modifier, `.toast(...)`, for iPhone, iPad and Mac. The toast animates in, dismisses itself, and can also be tapped to dismiss. By default it appears at the top.
 
 - **iOS:** appears inside the view you attach it to. Attach it to the screen's root view.
 - **macOS:** aligns to the **whole app window**, even when attached to a sidebar or detail view.
+
+In this section:
+
+- [Show a toast](#show-a-toast)
+- [Images and icons](#images-and-icons)
+- [Position](#position)
+- [Colors and shape](#colors-and-shape)
+- [Duration and dismissal](#duration-and-dismissal)
+- [Success, error and other messages](#success-error-and-other-messages)
+- [After an async task](#after-an-async-task)
+- [With sheets and web sheets](#with-sheets-and-web-sheets)
+- [In a UIKit app](#in-a-uikit-app)
+- [Moving from the old toasts](#moving-from-the-old-toasts)
+- [Toast parameters](#toast-parameters)
+
+### Show a toast
 
 ```swift
 struct ContentView: View {
@@ -188,8 +202,6 @@ struct ContentView: View {
 }
 ```
 
-### Use cases
-
 ```swift
 // 1. Title only
 .toast(isPresented: $showToast, title: "Copied")
@@ -197,42 +209,217 @@ struct ContentView: View {
 // 2. Title and subheading
 .toast(isPresented: $showToast, title: "Saved", subtitle: "Your changes are safe.")
 
-// 3. Image and title (title is vertically centered with the image)
+// 3. Translated text (texts are shown exactly as you pass them)
+.toast(isPresented: $showToast, title: Localized("Saved"), subtitle: Localized("Your changes are safe."))
+```
+
+### Images and icons
+
+```swift
+// 4. Image and title (title is vertically centered with the image)
 .toast(isPresented: $showToast, icon: Image("photo"), title: "Uploaded")
 
-// 4. Image, title and subheading
+// 5. Image, title and subheading
 .toast(isPresented: $showToast, icon: Image("photo"), title: "Uploaded", subtitle: "1 photo")
 
-// 5. SF Symbol (use .fit so it is not cropped)
+// 6. SF Symbol (use .fit so it is not cropped)
 .toast(isPresented: $showToast, icon: Image(systemName: "checkmark.circle.fill"),
        title: "Done", iconColor: .green, imageContentMode: .fit)
 
-// 6. Top, with 40 pt from the top
-.toast(isPresented: $showToast, title: "Top", alignment: .top, topPadding: 40)
+// 7. Small icon
+.toast(isPresented: $showToast, icon: Image(systemName: "wifi.slash"), title: "No connection",
+       imageWidth: 24, imageHeight: 24, imageContentMode: .fit)
+```
 
-// 7. Bottom, with 60 pt from the bottom
+### Position
+
+```swift
+// 8. Top (default), with 40 pt from the top
+.toast(isPresented: $showToast, title: "Top", topPadding: 40)
+
+// 9. Center
+.toast(isPresented: $showToast, title: "Center", alignment: .center)
+
+// 10. Bottom, with 60 pt from the bottom
 .toast(isPresented: $showToast, title: "Bottom", alignment: .bottom, bottomPadding: 60)
 
-// 8. Corner
+// 11. Corner
 .toast(isPresented: $showToast, title: "Corner", alignment: .topTrailing,
        topPadding: 16, trailingPadding: 16)
+```
 
-// 9. Without glass: white card with a drop shadow
+Top toasts slide down, bottom toasts slide up, and others scale in.
+
+### Colors and shape
+
+```swift
+// 12. Without glass: white card with a drop shadow
 .toast(isPresented: $showToast, title: "Saved", isGlass: false)
 
-// 10. Custom colors without glass
-.toast(isPresented: $showToast, title: "Error", textColor: .white,
-       backgroundColor: .red, isGlass: false)
+// 13. Custom colors without glass
+.toast(isPresented: $showToast, title: "Error", subtitle: "Try again", textColor: .white,
+       subtitleColor: .white.opacity(0.8), backgroundColor: .red, isGlass: false)
 
-// 11. Longer duration, with a callback
+// 14. Wider, with smaller corners
+.toast(isPresented: $showToast, title: "A longer message that needs more room",
+       maxWidth: 480, cornerRadius: 16)
+```
+
+On clear glass, text can be harder to read over busy backgrounds; use `isGlass: false` there.
+
+### Duration and dismissal
+
+```swift
+// 15. Longer duration, with a callback
 .toast(isPresented: $showToast, title: "Syncing", duration: 5,
        onDismiss: { print("dismissed") })
 
-// 12. Stays until tapped
+// 16. Stays until tapped
 .toast(isPresented: $showToast, title: "Tap to close", duration: 0)
 ```
 
-### Parameters
+```swift
+// 17. Close it from code
+Button("Hide") { showToast = false }
+```
+
+If the title or subtitle changes while the toast is showing, it updates and its time starts again.
+
+### Success, error and other messages
+
+Use one toast for every message on a screen:
+
+```swift
+// 18. One toast, many messages
+enum AppToast {
+    case saved, copied, failed(String)
+
+    var title: String {
+        switch self {
+        case .saved: return "Saved"
+        case .copied: return "Copied"
+        case .failed: return "Something went wrong"
+        }
+    }
+
+    var subtitle: String? {
+        if case .failed(let reason) = self { return reason }
+        return nil
+    }
+
+    var icon: Image {
+        switch self {
+        case .saved: return Image(systemName: "checkmark.circle.fill")
+        case .copied: return Image(systemName: "doc.on.doc.fill")
+        case .failed: return Image(systemName: "xmark.octagon.fill")
+        }
+    }
+
+    var color: Color {
+        if case .failed = self { return .red }
+        return .green
+    }
+}
+
+struct EditorView: View {
+    @State private var toast = AppToast.saved
+    @State private var showToast = false
+
+    var body: some View {
+        VStack {
+            Button("Save") { show(.saved) }
+            Button("Copy") { show(.copied) }
+            Button("Fail") { show(.failed("No connection")) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .toast(isPresented: $showToast, icon: toast.icon, title: toast.title, subtitle: toast.subtitle,
+               iconColor: toast.color, imageWidth: 28, imageHeight: 28, imageContentMode: .fit)
+    }
+
+    private func show(_ newToast: AppToast) {
+        toast = newToast
+        showToast = true
+    }
+}
+```
+
+### After an async task
+
+```swift
+// 19. Loader first, then a toast
+struct UploadView: View {
+    let upload: () async throws -> Void
+    @State private var isLoading = false
+    @State private var showToast = false
+    @State private var message = ""
+
+    var body: some View {
+        Button("Upload") {
+            Task {
+                isLoading = true
+                do {
+                    try await upload()
+                    message = "Uploaded"
+                } catch {
+                    message = error.localizedDescription
+                }
+                isLoading = false
+                showToast = true
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .loader(isLoading: $isLoading)
+        .toast(isPresented: $showToast, title: message)
+    }
+}
+```
+
+### With sheets and web sheets
+
+On iOS a sheet covers the toast of the screen behind it. To show a toast on a sheet, attach it to the sheet's content:
+
+```swift
+// 20. Toast inside a sheet
+.sheet(isPresented: $showSheet) {
+    Button("Copy") { showToast = true }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .toast(isPresented: $showToast, title: "Copied")
+}
+```
+
+```swift
+// 21. Toast after a web sheet closes (iOS)
+.webSheet(isPresented: $showSheet, title: "Terms of Use", link: "https://example.com/terms",
+          onDismiss: { showToast = true })
+.toast(isPresented: $showToast, title: "Thanks for reading")
+```
+
+### In a UIKit app
+
+`.toast(...)` is a SwiftUI modifier. Use it in the SwiftUI view you host:
+
+```swift
+// 22. SwiftUI screen in a UIKit app
+let screen = UIHostingController(rootView: ContentView())
+navigationController?.pushViewController(screen, animated: true)
+```
+
+### Moving from the old toasts
+
+`Toast`, `ToastQueue` and `ToastWindowController` were removed. Use `.toast(...)` instead:
+
+| Old | New |
+|---|---|
+| `Toast.text("Saved").show()` | `.toast(isPresented: $showToast, title: "Saved")` |
+| `Toast.text("Saved", subtitle: "Synced").show()` | `.toast(isPresented: $showToast, title: "Saved", subtitle: "Synced")` |
+| `Toast.default(image: image, title: "Done").show()` | `.toast(isPresented: $showToast, icon: Image(uiImage: image), title: "Done")` |
+| `ToastConfiguration(direction: .bottom)` | `alignment: .bottom` |
+| `dismissBy: [.time(time: 4)]` | `duration: 4` |
+| `toast.close()` | `showToast = false` |
+| `ToastWindowController().showToast(message: "Saved")` | `.toast(isPresented: $showToast, title: "Saved")`, inside the app window |
+| `ToastQueue` | No replacement; use one toast for every message, as in example 18 |
+
+### Toast parameters
 
 | Parameter | Default | Description |
 |---|---|---|
@@ -250,13 +437,314 @@ struct ContentView: View {
 | `cornerRadius` | `34` | Short toasts get fully rounded ends |
 | `duration` | `2` | Seconds; `0` keeps it until tapped |
 | `isGlass` | `true` | Clear Liquid Glass on iOS 26 / macOS 26 or newer; the card on older systems |
-| `alignment` | `.center` | Any SwiftUI `Alignment` |
+| `alignment` | `.top` | Any SwiftUI `Alignment` |
 | `topPadding`, `bottomPadding`, `leadingPadding`, `trailingPadding` | `20` | Space from each side |
 | `onDismiss` | `nil` | Called after the toast is dismissed |
 
 Parameters must be written in this order when you pass several: `isPresented`, `icon`, `title`, `subtitle`, `iconColor`, `imageWidth`, `imageHeight`, `imageContentMode`, `textColor`, `subtitleColor`, `backgroundColor`, `maxWidth`, `cornerRadius`, `duration`, `isGlass`, `alignment`, `topPadding`, `bottomPadding`, `leadingPadding`, `trailingPadding`, `onDismiss`.
 
-Top toasts slide down, bottom toasts slide up, and others scale in. On clear glass, text can be harder to read over busy backgrounds; use `isGlass: false` there.
+## Web sheet (iOS)
+
+Shows a web page (terms, privacy policy, support…) with a spinner, a retry screen and your own buttons. It can open as a sheet, full screen, or pushed like a normal screen.
+
+By default it is a sheet with a back arrow on the left that closes it, no grabber, and no swipe down to close.
+
+- [Open a page](#open-a-page)
+- [Sheet, full screen or push](#sheet-full-screen-or-push)
+- [Close button, grabber and swipe](#close-button-grabber-and-swipe)
+- [Colors and texts](#colors-and-texts)
+- [Top and bottom buttons](#top-and-bottom-buttons)
+- [Button handlers](#button-handlers)
+- [Page behind the bars](#page-behind-the-bars)
+- [Loading and errors](#loading-and-errors)
+- [Full example](#full-example)
+- [Web sheet parameters](#web-sheet-parameters)
+
+### Open a page
+
+```swift
+// 1. One page
+Button("Terms of Use") { showTerms = true }
+    .webSheet(isPresented: $showTerms, title: "Terms of Use", link: AppConstants.termsOfUseLink)
+```
+
+For several pages, define them once in your app:
+
+```swift
+extension WebSheetPage {
+    static let terms = WebSheetPage(title: "Terms of Use", link: AppConstants.termsOfUseLink)
+    static let privacy = WebSheetPage(title: "Privacy Policy", link: AppConstants.privacyLink)
+}
+```
+
+```swift
+// 2. Several pages with one modifier
+struct SettingsView: View {
+    @State private var page: WebSheetPage?
+
+    var body: some View {
+        VStack {
+            Button("Terms of Use") { page = .terms }
+            Button("Privacy Policy") { page = .privacy }
+        }
+        .webSheet(page: $page)
+    }
+}
+```
+
+```swift
+// 3. Run code after it closes
+.webSheet(page: $page, onDismiss: { print("closed") })
+
+// 4. Translated title (titles are shown exactly as you pass them)
+.webSheet(isPresented: $showTerms, title: Localized("Terms of Use"), link: AppConstants.termsOfUseLink)
+```
+
+### Sheet, full screen or push
+
+```swift
+// 5. Sheet (default)
+.webSheet(page: $page)
+
+// 6. Full screen
+.webSheet(page: $page, presentation: .fullScreen)
+
+// 7. Push
+.webSheet(page: $page, presentation: .push)
+```
+
+```swift
+// 8. Push from your own NavigationLink
+NavigationLink("Terms of Use") {
+    WebSheet(page: .terms, presentation: .push)
+}
+
+// 9. Inside your own sheet
+.sheet(isPresented: $showTerms) {
+    WebSheet(title: "Terms of Use", link: AppConstants.termsOfUseLink)
+}
+```
+
+`.push` needs a `NavigationStack` around the view (`NavigationView` on iOS 15). Put the modifier outside any `List` or lazy stack:
+
+```swift
+NavigationStack {
+    List {
+        Button("Terms of Use") { page = .terms }
+    }
+    .webSheet(page: $page, presentation: .push)
+}
+```
+
+### Close button, grabber and swipe
+
+```swift
+// 10. Old style: "Done" on the right, grabber, swipe down
+.webSheet(page: $page, style: .classic)
+
+// 11. Old style with your color
+.webSheet(page: $page, style: .classic(tint: .purple))
+
+// 12. X instead of the back arrow
+.webSheet(page: $page, style: WebSheetStyle(closeButton: .dismissX))
+
+// 13. Close button on the other side
+.webSheet(page: $page, style: WebSheetStyle(closeButton: .dismissX.placed(.topTrailing)))
+
+// 14. Your own close button
+.webSheet(page: $page, style: WebSheetStyle(
+    closeButton: WebSheetButton("Cancel", placement: .topLeading) { sheet in
+        print("cancelled")
+        sheet.dismiss()
+    }
+))
+
+// 15. Show the grabber and allow swipe down
+.webSheet(page: $page, style: WebSheetStyle(showsGrabber: true, allowsSwipeToDismiss: true))
+
+// 16. No close button, swipe down only
+.webSheet(page: $page, style: WebSheetStyle(closeButton: nil, showsGrabber: true, allowsSwipeToDismiss: true))
+
+// 17. Push with swipe back
+.webSheet(page: $page, presentation: .push, style: WebSheetStyle(allowsSwipeToDismiss: true))
+```
+
+| | Sheet | Full screen | Push |
+|---|---|---|---|
+| `closeButton` | Shown | Shown | Shown, unless swipe back is on |
+| `showsGrabber` | iOS 16+ | – | – |
+| `allowsSwipeToDismiss` | Swipe down | – | Swipe back, with the system back button instead of `closeButton` |
+| No buttons at all | Swipe down always works | A back arrow is added | The system back button is shown |
+
+### Colors and texts
+
+```swift
+// 18. Color of the buttons and spinner
+.webSheet(page: $page, style: WebSheetStyle(tint: .purple))
+
+// 19. Your own error texts
+.webSheet(page: $page, style: WebSheetStyle(
+    errorMessage: "No connection. Check your internet.",
+    retryTitle: "Reload"
+))
+```
+
+To use one style everywhere, define it once:
+
+```swift
+// 20. Shared style
+extension WebSheetStyle {
+    static var app: WebSheetStyle { WebSheetStyle(tint: .purple, closeButton: .dismissX) }
+}
+```
+
+```swift
+.webSheet(page: $page, style: .app)
+```
+
+### Top and bottom buttons
+
+```swift
+// 21. Ready-made buttons, at the bottom
+.webSheet(page: $page, buttons: [.goBack, .goForward, .reload, .openInBrowser])
+
+// 22. Move a ready-made button to the top
+.webSheet(page: $page, buttons: [.reload.placed(.topTrailing)])
+
+// 23. Your own icon button at the top right
+.webSheet(page: $page, buttons: [
+    WebSheetButton("Copy link", systemImage: "doc.on.doc") { sheet in
+        UIPasteboard.general.url = sheet.currentURL
+    }
+])
+
+// 24. Your own text button at the bottom
+.webSheet(page: $page, buttons: [
+    WebSheetButton("Accept", placement: .bottom) { sheet in
+        UserDefaults.standard.set(true, forKey: "accepted")
+        sheet.dismiss()
+    }
+])
+
+// 25. Disabled until the page has loaded
+.webSheet(page: $page, buttons: [
+    WebSheetButton("Accept", placement: .bottom, isEnabled: { $0.state == .loaded }) { sheet in
+        sheet.dismiss()
+    }
+])
+```
+
+| Ready-made button | Does | Place |
+|---|---|---|
+| `.dismissChevron` | Closes, back arrow | Top left |
+| `.dismissX` | Closes, X | Top left |
+| `.done` | Closes, "Done" | Top right |
+| `.goBack` / `.goForward` | Previous / next web page; disabled when there is none | Bottom |
+| `.reload` | Reloads, or tries again after an error | Bottom |
+| `.openInBrowser` | Opens the current page in the default browser | Bottom |
+
+- **Placement:** `.topLeading`, `.topTrailing` (default for your own buttons) or `.bottom`.
+- **Label:** with `systemImage` the symbol is shown and the title is read by VoiceOver. Without it the title is shown.
+
+### Button handlers
+
+Every handler receives the open page, whichever way it was presented.
+
+| Call | Does |
+|---|---|
+| `dismiss()` | Closes the page |
+| `reload()` | Reloads, or tries again after an error |
+| `goBack()` / `goForward()` | Moves through visited web pages |
+| `openInBrowser()` | Opens the current page in the default browser |
+
+| Read | Value |
+|---|---|
+| `currentURL` | The page being shown, which changes when the user follows links |
+| `page` | The `WebSheetPage` you passed |
+| `state` | `.loading`, `.loaded` or `.failed` |
+| `canGoBack` / `canGoForward` | Whether there is a page to go to |
+
+### Page behind the bars
+
+On iOS 26 and newer the page fills the screen and the glass buttons float over it. The title and glass turn light or dark to match the web page. On older versions the page stays between the bars.
+
+```swift
+// 26. Keep the page between the bars on every version
+.webSheet(page: $page, style: WebSheetStyle(extendsBehindBars: false))
+```
+
+### Loading and errors
+
+| Case | What the user sees |
+|---|---|
+| Loading | Spinner |
+| Loaded | The web page |
+| No connection, server down or wrong domain | Error text and Try Again |
+| Empty link, or a link without `https://` | Error text and Try Again |
+| `http://` link | Error text and Try Again, unless your app has an App Transport Security exception |
+| 404 or 500 from the server | The website's own error page |
+| A tapped link fails after the page has loaded | The page stays visible |
+
+### Full example
+
+```swift
+// 27. Everything together
+struct AcceptTermsView: View {
+    @State private var showTerms = false
+    @State private var accepted = false
+
+    var body: some View {
+        Button(accepted ? "Terms accepted" : "Read the terms") { showTerms = true }
+            .webSheet(
+                isPresented: $showTerms,
+                title: "Terms of Use",
+                link: AppConstants.termsOfUseLink,
+                presentation: .fullScreen,
+                style: WebSheetStyle(tint: .purple, closeButton: .dismissX),
+                buttons: [
+                    .goBack,
+                    .goForward,
+                    .reload,
+                    WebSheetButton("Copy link", systemImage: "doc.on.doc", placement: .topTrailing) { sheet in
+                        UIPasteboard.general.url = sheet.currentURL
+                    },
+                    WebSheetButton("Accept", placement: .bottom, isEnabled: { $0.state == .loaded }) { sheet in
+                        accepted = true
+                        sheet.dismiss()
+                    }
+                ],
+                onDismiss: { print("closed") }
+            )
+    }
+}
+```
+
+### Web sheet parameters
+
+`.webSheet(...)`, in this order:
+
+| Parameter | Default | Description |
+|---|---|---|
+| `isPresented`, `title`, `link` | required | Opens one page |
+| `page` | required | Use instead of the three above, for several pages |
+| `presentation` | `.sheet` | `.sheet`, `.fullScreen` or `.push` |
+| `style` | `.standard` | See below |
+| `buttons` | `[]` | Extra top and bottom buttons |
+| `onDismiss` | `nil` | Called after it closes |
+
+`WebSheetStyle(...)`, in this order:
+
+| Option | Default | Description |
+|---|---|---|
+| `tint` | `.accentColor` | Buttons and spinner |
+| `closeButton` | `.dismissChevron` | Any `WebSheetButton`, or `nil` for none |
+| `showsGrabber` | `false` | Sheets only, iOS 16+ |
+| `allowsSwipeToDismiss` | `false` | Swipe down, or swipe back for `.push` |
+| `extendsBehindBars` | `true` | iOS 26+ |
+| `errorMessage` | `Localized("This page could not be loaded.")` | |
+| `retryTitle` | `Localized("Try Again")` | |
+
+To translate the built-in texts, add these keys to your strings files: `Done`, `Close`, `Back`, `Forward`, `Reload`, `Open in Browser`, `Try Again`, `This page could not be loaded.`
 
 ## Loader
 
@@ -482,70 +970,6 @@ Color(255, 128, 0, 0.5)             // red, green, blue, opacity
 
 PlatformColor(hex: "#FF8000")       // UIColor or NSColor
 ```
-
-## Toasts for UIKit (iOS)
-
-```swift
-Toast.text("Saved!", subtitle: "Your changes were synced").show()
-
-Toast.default(image: UIImage(systemName: "checkmark.circle")!, title: "Done")
-    .show(haptic: .success)
-
-Toast.text("Later").show(after: 1)
-```
-
-### Configuration
-
-```swift
-let config = ToastConfiguration(
-    direction: .bottom,                              // .top, .bottom, .center
-    dismissBy: [.time(time: 3), .tap, .swipe(direction: .natural)],
-    animationTime: 0.3,
-    background: .color(),                            // dimmed backdrop, or .none
-    allowToastOverlap: false
-)
-
-let style = ToastViewConfiguration(
-    minHeight: 60,
-    minWidth: 180,
-    titleNumberOfLines: 2,
-    subtitleNumberOfLines: 2,
-    cornerRadius: 12
-)
-
-let toast = Toast.text("Styled", viewConfig: style, config: config)
-toast.show()
-toast.close()
-```
-
-Other options: `.longPress` dismissal, `enteringAnimation` / `exitingAnimation` (`.slide`, `.fade`, `.scale`, `.scaleAndSlide`, `.custom`), `attachTo:` a specific view, custom light and dark background colors, `NSAttributedString` titles, and `Toast.custom(view:)` with your own view conforming to the `ToastView` protocol.
-
-### Queue
-
-```swift
-let queue = ToastQueue(toasts: [Toast.text("First"), Toast.text("Second")])
-queue.enqueue(Toast.text("Third"))
-queue.show()
-```
-
-## Floating toast window (macOS)
-
-A text toast in its own floating panel, positioned on the **screen**. For a toast inside your app window, use the [SwiftUI toast](#toast-swiftui).
-
-```swift
-let toastController = ToastWindowController()
-
-toastController.showToast(
-    message: "Saved!",
-    icon: Image(systemName: "checkmark.circle"),
-    duration: 3,
-    position: .bottomCenter(100),
-    textColor: .white,
-    viewBackGroundColor: .black
-)
-```
-
-Positions: `.center`, `.topLeft(offset)`, `.topCenter(offset)`, `.topRight(offset)`, `.bottomLeft(offset)`, `.bottomCenter(offset)`, `.bottomRight(offset)`. Defaults: `duration` 3 seconds, `position` `.bottomCenter(100)`. Keep a reference to the controller.
 
 ## Growing text view
 
